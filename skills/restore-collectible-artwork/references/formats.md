@@ -1,6 +1,6 @@
 # 常见预设与自定义尺寸
 
-五个预设是快捷入口，不是能力边界。每次新任务先取得对象类型及目标宽、高、单位；信息不全先问用户，不从照片猜尺寸，不自动选择标准三寸。用户明确选择下表中已展示的规格，也算确认尺寸。预设数据来源为 [formats.json](formats.json)。
+五个预设是快捷入口，不是能力边界。先用已提供的信息匹配常见规格，三寸小卡采用项目 54×85 mm、大三寸采用 63×89 mm，明确型号的 Instax 匹配相应画面。告知所用尺寸后继续，不重复询问。其他型号优先查询可靠规格并记录来源，确实不明再问；不从照片像素猜物理尺寸。用户明确尺寸优先。预设数据来源为 [formats.json](formats.json)。
 
 | ID | 范围 | 宽×高依据 | 默认像素 |
 | --- | --- | --- | --- |
@@ -42,4 +42,4 @@
 
 Instax 内部画面依据 [富士香港规格](https://www.fujifilm.com.hk/products/instant_photo/films/index.html) 和 [SQUARE FORMAT](https://www.instax.com/squareformat/en/)。
 
-`--allow-legacy-geometry` 仅供明确复现没有 format_id 的旧参数，不用于新任务，也不能绕过新任务的对象/尺寸询问。已生成的历史初版和 v0.1.0 文件不自动重做。
+`--allow-legacy-geometry` 仅供明确复现没有 format_id 的旧参数，不用于新任务，也不能绕过新任务的对象/尺寸解析。已生成的历史初版和 v0.1.0 文件不自动重做。

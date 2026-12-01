@@ -9,7 +9,7 @@ from pathlib import Path
 import zlib
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 LIMITS = {'brightness': 100, 'contrast': 100, 'saturation': 100, 'temperature': 100, 'hue': 180}
 
@@ -98,21 +98,54 @@ def export(master, output, values=None, expected_sha=None):
     return report
 
 
-def preview(master, out_dir):
+def preview(master, out_dir, source=None, reference=None):
     path, data, pixels, digest = load_master(master)
     out = Path(out_dir).resolve()
     if out.exists() or out.is_symlink():
         raise FileExistsError('Preview output folder must be new')
     assets = Path(__file__).resolve().parents[1]/'assets'
+    if bool(source) != bool(reference):
+        raise ValueError('Provide both original --source and prepared --reference for comparison')
+    small = Image.fromarray(pixels)
+    small.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+    pack = lambda data: base64.b64encode(zlib.compress(data, 6)).decode('ascii')
     payload = {'width': pixels.shape[1], 'height': pixels.shape[0], 'sha256': digest,
                'rgba': base64.b64encode(zlib.compress(pixels.tobytes(), 6)).decode('ascii'),
-               'png': base64.b64encode(data).decode('ascii')}
+               'png': base64.b64encode(data).decode('ascii'),
+               'preview': {'width': small.width, 'height': small.height, 'rgba': pack(small.tobytes())},
+               'source': None}
+    if source:
+        source, reference = Path(source).resolve(), Path(reference).resolve()
+        original = source.read_bytes()
+        source_sha = hashlib.sha256(original).hexdigest()
+        report = json.loads(reference.with_name('report.json').read_text(encoding='utf-8'))
+        if report.get('operation') != 'prepare' or report.get('source_sha256') != source_sha:
+            raise ValueError('Reference must come from prepare for this exact original source')
+        with Image.open(reference) as image:
+            ref = image.convert('RGBA')
+            if ref.size != (pixels.shape[1], pixels.shape[0]) or not np.array_equal(np.array(ref)[:, :, 3], pixels[:, :, 3]):
+                raise ValueError('Reference and master must have matching size and alpha; align before preview')
+            ref = ref.resize(small.size, Image.Resampling.LANCZOS)
+        with Image.open(source) as image:
+            source_size = list(ImageOps.exif_transpose(image).size)
+            mime = Image.MIME.get(image.format, 'application/octet-stream')
+        payload['source'] = {'sha256': source_sha, 'name': source.name, 'mime': mime,
+                             'original_size': source_size, 'original': base64.b64encode(original).decode('ascii'),
+                             'reference_sha256': hashlib.sha256(reference.read_bytes()).hexdigest(),
+                             'rgba': pack(ref.tobytes())}
     page = (assets/'adjustment.html').read_text(encoding='utf-8')
-    page = page.replace('__ARTWORK_PAYLOAD__', json.dumps(payload)).replace('__ARTWORK_CORE__', (assets/'adjustment-core.js').read_text(encoding='utf-8'))
+    page = page.replace('__ARTWORK_PAYLOAD__', json.dumps(payload).replace('<', '\\u003c'))
+    page = page.replace('__ARTWORK_CORE__', (assets/'adjustment-core.js').read_text(encoding='utf-8'))
+    page = page.replace('__ARTWORK_UI__', (assets/'adjustment-ui.js').read_text(encoding='utf-8'))
     out.mkdir(parents=True, exist_ok=False)
     (out/'index.html').write_text(page, encoding='utf-8')
     (out/'initial.png').write_bytes(data)
-    return {'preview': str(out/'index.html'), 'initial': str(out/'initial.png'), 'master_sha256': digest}
+    result = {'preview': str(out/'index.html'), 'initial': str(out/'initial.png'), 'master_sha256': digest,
+              'preview_size': list(small.size), 'export_size': [pixels.shape[1], pixels.shape[0]],
+              'source_sha256': payload['source']['sha256'] if source else None,
+              'reference_sha256': payload['source']['reference_sha256'] if source else None}
+    (out/'preview-report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+    return result
 
 
 def main():
@@ -127,10 +160,12 @@ def main():
     p = sub.add_parser('preview')
     p.add_argument('--master', required=True)
     p.add_argument('--out-dir', required=True)
+    p.add_argument('--source', help='Original untouched photo A')
+    p.add_argument('--reference', help='Prepared A reference.png with adjacent report.json')
     args = parser.parse_args()
     try:
         if args.command == 'preview':
-            result = preview(args.master, args.out_dir)
+            result = preview(args.master, args.out_dir, args.source, args.reference)
         else:
             document = json.loads(Path(args.settings).read_text(encoding='utf-8')) if args.settings else {}
             if not isinstance(document, dict):

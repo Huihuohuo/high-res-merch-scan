@@ -1,0 +1,26 @@
+[
+  {
+    "case": "亮面小卡",
+    "comparison": "photocard-comparison.jpg",
+    "source_sha256": "ac007d94d9ba254f91ff8e247b5f550213592b3e81eec2d7c7de30e33b7ba944",
+    "reference_sha256": "461cf2c2089dc9d44f100f091525bf4318de8118f50ea044df265ec76c8e0326",
+    "master_sha256": "c4175e3513e290f19250b1d9637905eb3b99ea102172791e9a095850c73d0f5e",
+    "master_size": [
+      1080,
+      1700
+    ],
+    "generation_in_this_revision": false
+  },
+  {
+    "case": "哑光小卡",
+    "comparison": "matte-photocard-comparison.jpg",
+    "source_sha256": "822f6b4459a5a061cd60397aca5ebeaf8d14f9fd02d690edcb8c4007b1b839fb",
+    "reference_sha256": "a286f4235bfb1e5484d1376f1c01137b7d66a535874172bc4b94986d74be33fe",
+    "master_sha256": "92bf110678c9f49ca524304a3c996604ee7713d4013aff9591c3fba7b02fb2cb",
+    "master_size": [
+      1000,
+      1575
+    ],
+    "generation_in_this_revision": false
+  }
+]

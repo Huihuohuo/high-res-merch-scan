@@ -22,7 +22,7 @@
 
 - `source_size`：EXIF 方向校正后的源图尺寸。
 - `quad`：左上、右上、右下、左下，按本次图片标定，不照搬案例或让用户测量实体。
-- `format_id`：用户明确确认尺寸后选择常见预设或 custom，不根据对象名称自动套用规格。
+- `format_id`：按 formats.md 匹配常见规格或取得用户尺寸后选择预设/custom，记录实际依据，不凭照片猜尺寸。
 - 分辨率可用 `output_size`、`pixels_per_mm` 或 `long_edge_px`，三选一。预设默认每毫米 20 像素，自定义物理尺寸默认长边目标 1700px；详细比例与取整规则见 [版型说明](formats.md)。每边限制 128–4096px。
 - `corner_radius_px`：拉正后输出像素中的半径，不是源照片像素或毫米。示例的 28 不是默认值；先用 [圆角诊断](outline-diagnostics.md) 和未遮罩实拍确认，直角保持 0。其他轮廓可用相对配置文件的 `mask_path`。画内所有颜色保持不透明，不使用颜色阈值做人像或背景分割。
 - 拍立得正面使用 `instax-mini` / `instax-sq` / `instax-wide`，四角只框内部照片；圆角为 0，不提供 mask。输出完整不透明矩形。
