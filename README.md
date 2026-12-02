@@ -18,7 +18,9 @@
 
 请将以下内容复制发送给你的 AI 助手：
 
-> 请帮我安装这个 Skill：[https://github.com/Huihuohuo/restore-collectible-artwork](https://github.com/Huihuohuo/restore-collectible-artwork)
+```text
+请帮我安装这个 Skill：https://github.com/Huihuohuo/restore-collectible-artwork
+```
 
 如果 AI 无法直接读取 GitHub，也可以[下载安装包](https://github.com/Huihuohuo/restore-collectible-artwork/releases)，将文件发送给 AI 并要求它安装。
 
@@ -39,17 +41,23 @@
 
 **已知周边规格**
 
-> 使用周边高清扫图 Skill，帮我扫这张标准三寸小卡。
+```text
+使用周边高清扫图 Skill，帮我扫这张标准三寸小卡。
+```
 
 **对尺寸没有严格要求，不想额外测量**
 
-> 使用周边高清扫图 Skill，帮我扫这张图。
+```text
+使用周边高清扫图 Skill，帮我扫这张图。
+```
 
 AI 将自行识别周边类型并估计尺寸。
 
 **已自行测量周边尺寸**
 
-> 使用周边高清扫图 Skill，帮我扫这张图，尺寸为宽 XX mm、高 XX mm。
+```text
+使用周边高清扫图 Skill，帮我扫这张图，尺寸为宽 XX mm、高 XX mm。
+```
 
 ### ③ 获取成品
 
