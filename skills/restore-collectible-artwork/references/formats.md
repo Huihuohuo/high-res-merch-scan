@@ -1,14 +1,14 @@
 # 常见预设与自定义尺寸
 
-五个预设是快捷入口，不是能力边界。先用已提供的信息匹配常见规格，三寸小卡采用项目 54×85 mm、大三寸采用 63×89 mm，明确型号的 Instax 匹配相应画面。告知所用尺寸后继续，不重复询问。其他型号优先查询可靠规格并记录来源，确实不明再问；不从照片像素猜物理尺寸。用户明确尺寸优先。预设数据来源为 [formats.json](formats.json)。
+五个预设是快捷入口，不是能力边界。先用已提供的信息匹配常见规格，三寸小卡采用项目 54×85 mm、大三寸采用 63×89 mm，明确型号的 Instax 匹配相应整张相纸。告知所用尺寸后继续，不重复询问。其他型号优先查询可靠规格并记录来源，确实不明再问；不从照片像素猜物理尺寸。用户明确尺寸优先。预设数据来源为 [formats.json](formats.json)。
 
 | ID | 范围 | 宽×高依据 | 默认像素 |
 | --- | --- | --- | --- |
 | `photocard-standard` | 标准三寸整卡 | 54×85 mm | 1080×1700 |
 | `photocard-large` | 大三寸整卡 | 63×89 mm | 1260×1780 |
-| `instax-mini` | Mini 内部画面 | 46×62 mm | 920×1240 |
-| `instax-sq` | SQUARE 内部画面 | 62×62 mm | 1240×1240 |
-| `instax-wide` | Wide 内部画面 | 99×62 mm | 1980×1240 |
+| `instax-mini` | Mini 整张相纸 | 54×86 mm | 1080×1720 |
+| `instax-sq` | SQUARE 整张相纸 | 72×86 mm | 1440×1720 |
+| `instax-wide` | Wide 整张相纸 | 108×86 mm | 2160×1720 |
 | `custom` | 用户明确的整件物品或画面窗口 | 用户提供 | 按目标比例选取 |
 
 小卡两种是项目常见规格，不代表全部商业产品。用户提供 54×86 mm 等其他尺寸，直接用 custom，不修改成相近的预设。宽高按目标方向记录；横版同样使用明确的宽高，不让模型改变方向。
@@ -28,7 +28,7 @@
 - `dimensions` 是**本次提取区域**的目标尺寸，不是源照片的像素尺寸。单位可为 mm、cm、in、px；像素尺寸必须为整数。
 - `whole_object` 指整件平面物品，外部可透明；`picture_only` 指完整、不透明的矩形画面窗口。自定义任务必须明确 target。预设由对应定义确定 target。
 - 选用预设仍要在配置记录 object_type 与 dimensions。实体尺寸必须与该预设一致；冲突时选择 custom。只提供了像素尺寸时，预设要求比例一致。
-- 尺寸指整张相纸时，不直接把它当作拍立得内部画面的尺寸。先说明提取范围，并取得正确的画面尺寸；不同边框另行处理。
+- 拍立得默认尺寸指整张相纸，含边框。用户明确指定其他朝向或只取画面时，按对应宽高与范围使用 custom。
 
 ## 分辨率与比例
 
@@ -40,6 +40,6 @@
 
 ## 来源与历史记录
 
-Instax 内部画面依据 [富士香港规格](https://www.fujifilm.com.hk/products/instant_photo/films/index.html) 和 [SQUARE FORMAT](https://www.instax.com/squareformat/en/)。
+Instax 整张相纸尺寸依据 [富士香港规格](https://www.fujifilm.com.hk/products/instant_photo/films/index.html) 和 [SQUARE FORMAT](https://www.instax.com/squareformat/en/)。
 
 `--allow-legacy-geometry` 仅供明确复现没有 format_id 的旧参数，不用于新任务，也不能绕过新任务的对象/尺寸解析。已生成的历史初版和 v0.1.0 文件不自动重做。

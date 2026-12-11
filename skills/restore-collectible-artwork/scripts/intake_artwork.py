@@ -37,7 +37,7 @@ def resolve(request):
         p = FORMATS[preset]
         target = 'picture_only' if p['target'] == 'picture_only' else 'whole_object'
         if request.get('target', target) != target:
-            return None, '这个预设用于内部画面；整张相纸需要对应型号的外框尺寸。'
+            return None, '这个预设用于整件周边；只取内部画面时，请提供该区域的宽高和单位。'
         width, height = p['size_mm']
         geometry = {'format_id': preset, 'object_type': obj, 'target': target,
                     'dimensions': {'width': width, 'height': height, 'unit': 'mm'}}

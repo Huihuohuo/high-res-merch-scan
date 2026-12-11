@@ -25,7 +25,7 @@
 - `format_id`：按 formats.md 匹配常见规格或取得用户尺寸后选择预设/custom，记录实际依据，不凭照片猜尺寸。
 - 分辨率可用 `output_size`、`pixels_per_mm` 或 `long_edge_px`，三选一。预设默认每毫米 20 像素，自定义物理尺寸默认长边目标 1700px；详细比例与取整规则见 [版型说明](formats.md)。每边限制 128–4096px。
 - `corner_radius_px`：拉正后输出像素中的半径，不是源照片像素或毫米。示例的 28 不是默认值；先用 [圆角诊断](outline-diagnostics.md) 和未遮罩实拍确认，直角保持 0。其他轮廓可用相对配置文件的 `mask_path`。画内所有颜色保持不透明，不使用颜色阈值做人像或背景分割。
-- 拍立得正面使用 `instax-mini` / `instax-sq` / `instax-wide`，四角只框内部照片；圆角为 0，不提供 mask。输出完整不透明矩形。
+- 拍立得正面使用 `instax-mini` / `instax-sq` / `instax-wide`，四角标定在整张相纸的外轮廓。参照、生成输入和成品均包含照片窗口与原相纸边框，按实拍确认外轮廓及圆角。
 - `generation_layout`：宿主不支持真实透明输出或能力未知时显式用 `full_canvas`，圆角同样适用，`edit_gutter_px` 省略或设 0。`reference.png` 保留真实圆角；仅供编辑的 `edit-input.png` 把轮廓外角落临时延用邻近画内边缘色，避免把实拍环境送去生成，不改变参照或声称恢复角外内容。最终仍用参照 alpha 丢弃角外区域。自定义遮罩若有孔洞或空行，需另行准备和检查编辑输入。
 - `transparent_object` 用于支持真实透明输出的宿主，默认透明留白 32。未声明布局的旧配置继续按参照 alpha 选择，以兼容旧结果。完整矩形旧配置若有留白，按报告改用 `reference.png`；显式 `full_canvas` 不接受非零留白。
 

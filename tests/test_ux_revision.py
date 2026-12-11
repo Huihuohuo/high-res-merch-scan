@@ -1,6 +1,7 @@
 """Targeted intake gates and comparison provenance/full-resolution export checks."""
 import base64
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -30,8 +31,11 @@ class Intake(unittest.TestCase):
         self.assertEqual(geo['format_id'], 'custom')
         self.assertEqual(geo['dimensions']['height'], 86)
         self.assertIsNone(INTAKE.resolve({'object_type': '小卡'})[0])
-        self.assertIsNone(INTAKE.resolve({'specification':'Instax Mini','target':'whole_object'})[0])
-        self.assertEqual(INTAKE.resolve({'specification':'Instax Mini'})[0]['target'], 'picture_only')
+        self.assertIsNone(INTAKE.resolve({'specification':'Instax Mini','target':'picture_only'})[0])
+        mini, question = INTAKE.resolve({'specification':'Instax Mini'})
+        self.assertIsNone(question)
+        self.assertEqual(mini['target'], 'whole_object')
+        self.assertEqual(mini['dimensions'], {'width': 54, 'height': 86, 'unit': 'mm'})
 
     def test_actual_review_required_and_blocking_or_unknown_never_ready(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -97,7 +101,10 @@ class Comparison(unittest.TestCase):
         self.assertLess(max(result['preview_size']),max(result['export_size']))
         page = Path(result['preview']).read_text()
         payload = json.loads(re.search(r'<script id="artwork-data" type="application/json">(.*?)</script>',page).group(1))
-        self.assertEqual(base64.b64decode(payload['source']['original']),self.source.read_bytes())
+        with Image.open(io.BytesIO(base64.b64decode(payload['source']['copy']['data']))) as copy:
+            self.assertEqual(copy.format, 'JPEG')
+            self.assertLessEqual(max(copy.size), 1600)
+        self.assertEqual(payload['source']['sha256'], hashlib.sha256(self.source.read_bytes()).hexdigest())
         run = subprocess.run(['node',str(ROOT/'tests/preview-interaction.cjs'),result['preview'],
                               str(self.folder/'out.png'),str(self.folder/'small.bin')],capture_output=True,text=True)
         self.assertEqual(run.returncode,0,run.stderr)

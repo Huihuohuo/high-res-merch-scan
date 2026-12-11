@@ -41,9 +41,57 @@
     return result;
   }
   function fromBase64(text) { return Uint8Array.from(atob(text), character => character.charCodeAt(0)); }
-  async function inflate(text) {
-    const stream = new Blob([fromBase64(text)]).stream().pipeThrough(new DecompressionStream('deflate'));
-    return new Uint8ClampedArray(await new Response(stream).arrayBuffer());
+  class UnsupportedPngEncoding extends Error {}
+  // Decode 8-bit RGBA PNG bytes directly, so decoded pixels stay byte-identical to the master.
+  function u32(bytes, offset) {
+    return (bytes[offset] << 24 | bytes[offset + 1] << 16 | bytes[offset + 2] << 8 | bytes[offset + 3]) >>> 0;
+  }
+  async function decodePng(bytes) {
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    for (let i = 0; i < 8; i++) if (bytes[i] !== signature[i]) throw new Error('不是有效的 PNG');
+    const decoder = new TextDecoder();
+    let offset = 8, width = 0, height = 0, depth = 0, color = 0, interlace = 0;
+    const parts = [];
+    while (offset + 12 <= bytes.length) {
+      const length = u32(bytes, offset), type = decoder.decode(bytes.subarray(offset + 4, offset + 8));
+      if (length > bytes.length - offset - 12) throw new Error('PNG 数据不完整');
+      const body = bytes.subarray(offset + 8, offset + 8 + length);
+      if (type === 'IHDR') {
+        if (offset !== 8 || length !== 13) throw new Error('PNG 文件头无效');
+        width = u32(body, 0); height = u32(body, 4); depth = body[8]; color = body[9]; interlace = body[12];
+      } else if (type === 'IDAT') parts.push(body);
+      else if (type === 'IEND') break;
+      offset += 12 + length;
+    }
+    if (!width || !height || width > 4096 || height > 4096 || !parts.length)
+      throw new Error('PNG 尺寸或图像数据无效');
+    if (depth !== 8 || color !== 6 || interlace !== 0 || typeof DecompressionStream === 'undefined')
+      throw new UnsupportedPngEncoding('此 PNG 需要由浏览器解码');
+    const stream = new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'));
+    const raw = new Uint8Array(await new Response(stream).arrayBuffer());
+    const stride = width * 4, bpp = 4;
+    if (raw.length !== (stride + 1) * height) throw new Error('PNG 数据不完整');
+    const result = new Uint8ClampedArray(stride * height);
+    let previous = new Uint8Array(stride), current = new Uint8Array(stride);
+    for (let y = 0; y < height; y++) {
+      const filter = raw[y * (stride + 1)];
+      const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+      for (let x = 0; x < stride; x++) {
+        const left = x >= bpp ? current[x - bpp] : 0, up = previous[x], upLeft = x >= bpp ? previous[x - bpp] : 0;
+        let value = line[x];
+        if (filter === 1) value += left;
+        else if (filter === 2) value += up;
+        else if (filter === 3) value += (left + up) >> 1;
+        else if (filter === 4) {
+          const pa = Math.abs(up - upLeft), pb = Math.abs(left - upLeft), pc = Math.abs(left + up - 2 * upLeft);
+          value += (pa <= pb && pa <= pc) ? left : (pb <= pc ? up : upLeft);
+        } else if (filter !== 0) throw new Error('未知的 PNG 行滤镜');
+        current[x] = value & 255;
+      }
+      result.set(current, y * stride);
+      [previous, current] = [current, previous];
+    }
+    return { width, height, rgba: result };
   }
   // Encode directly from RGBA, avoiding canvas premultiplied-alpha rounding at edges.
   function crc32(bytes) {
@@ -73,7 +121,7 @@
     return new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', compressed), chunk('IEND', new Uint8Array())], { type: 'image/png' });
   }
   function exportPixels(master, values) { return adjust(master, values); }
-  const api = { settings, neutral, adjust, hueMatrix, fromBase64, inflate, png, exportPixels };
+  const api = { settings, neutral, adjust, hueMatrix, fromBase64, decodePng, UnsupportedPngEncoding, png, exportPixels };
   root.ArtworkColor = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

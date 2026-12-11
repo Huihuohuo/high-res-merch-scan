@@ -3,10 +3,10 @@ import argparse
 import base64
 import hashlib
 import html
+import io
 import json
 import math
 from pathlib import Path
-import zlib
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -98,6 +98,30 @@ def export(master, output, values=None, expected_sha=None):
     return report
 
 
+def webp_preview(image):
+    buffer = io.BytesIO()
+    image.save(buffer, format='WEBP', quality=92, alpha_quality=100, method=6)
+    return {'width': image.width, 'height': image.height, 'mime': 'image/webp',
+            'data': base64.b64encode(buffer.getvalue()).decode('ascii')}
+
+
+def source_copy(path, max_edge=1600, quality=86):
+    with Image.open(path) as image:
+        oriented = ImageOps.exif_transpose(image)
+        original_size = list(oriented.size)
+        if 'A' in oriented.getbands() or 'transparency' in oriented.info:
+            rgba = oriented.convert('RGBA')
+            copy = Image.new('RGB', rgba.size, 'white')
+            copy.paste(rgba, mask=rgba.getchannel('A'))
+        else:
+            copy = oriented.convert('RGB')
+    copy.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    copy.save(buffer, format='JPEG', quality=quality, optimize=True, progressive=True)
+    return original_size, {'mime': 'image/jpeg', 'name': path.stem + '_原图副本.jpg',
+                           'size': list(copy.size), 'data': base64.b64encode(buffer.getvalue()).decode('ascii')}
+
+
 def preview(master, out_dir, source=None, reference=None):
     path, data, pixels, digest = load_master(master)
     out = Path(out_dir).resolve()
@@ -108,11 +132,9 @@ def preview(master, out_dir, source=None, reference=None):
         raise ValueError('Provide both original --source and prepared --reference for comparison')
     small = Image.fromarray(pixels)
     small.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
-    pack = lambda data: base64.b64encode(zlib.compress(data, 6)).decode('ascii')
     payload = {'width': pixels.shape[1], 'height': pixels.shape[0], 'sha256': digest,
-               'rgba': base64.b64encode(zlib.compress(pixels.tobytes(), 6)).decode('ascii'),
                'png': base64.b64encode(data).decode('ascii'),
-               'preview': {'width': small.width, 'height': small.height, 'rgba': pack(small.tobytes())},
+               'preview': webp_preview(small),
                'source': None}
     if source:
         source, reference = Path(source).resolve(), Path(reference).resolve()
@@ -126,13 +148,10 @@ def preview(master, out_dir, source=None, reference=None):
             if ref.size != (pixels.shape[1], pixels.shape[0]) or not np.array_equal(np.array(ref)[:, :, 3], pixels[:, :, 3]):
                 raise ValueError('Reference and master must have matching size and alpha; align before preview')
             ref = ref.resize(small.size, Image.Resampling.LANCZOS)
-        with Image.open(source) as image:
-            source_size = list(ImageOps.exif_transpose(image).size)
-            mime = Image.MIME.get(image.format, 'application/octet-stream')
-        payload['source'] = {'sha256': source_sha, 'name': source.name, 'mime': mime,
-                             'original_size': source_size, 'original': base64.b64encode(original).decode('ascii'),
+        source_size, copy = source_copy(source)
+        payload['source'] = {'sha256': source_sha, 'original_size': source_size, 'copy': copy,
                              'reference_sha256': hashlib.sha256(reference.read_bytes()).hexdigest(),
-                             'rgba': pack(ref.tobytes())}
+                             'preview': webp_preview(ref)}
     page = (assets/'adjustment.html').read_text(encoding='utf-8')
     page = page.replace('__ARTWORK_PAYLOAD__', json.dumps(payload).replace('<', '\\u003c'))
     page = page.replace('__ARTWORK_CORE__', (assets/'adjustment-core.js').read_text(encoding='utf-8'))
@@ -142,6 +161,7 @@ def preview(master, out_dir, source=None, reference=None):
     (out/'initial.png').write_bytes(data)
     result = {'preview': str(out/'index.html'), 'initial': str(out/'initial.png'), 'master_sha256': digest,
               'preview_size': list(small.size), 'export_size': [pixels.shape[1], pixels.shape[0]],
+              'html_bytes': (out/'index.html').stat().st_size,
               'source_sha256': payload['source']['sha256'] if source else None,
               'reference_sha256': payload['source']['reference_sha256'] if source else None}
     (out/'preview-report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

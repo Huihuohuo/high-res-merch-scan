@@ -9,10 +9,26 @@ let split = 50, zoom = 1, panX = 0, panY = 0, dragging = null, holding = null;
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 $('size').textContent = payload.width + ' × ' + payload.height + ' px';
 if (payload.source) {
+  const copy = payload.source.copy;
   $('download-source').hidden = false;
-  $('download-source').href = 'data:' + payload.source.mime + ';base64,' + payload.source.original;
-  $('download-source').download = payload.source.name;
+  $('download-source').href = 'data:' + copy.mime + ';base64,' + copy.data;
+  $('download-source').download = copy.name;
   $('split-control').hidden = false;
+}
+async function imagePixels(url, width, height) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const surface = document.createElement('canvas');
+  if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error('图像尺寸不一致');
+  surface.width = width; surface.height = height;
+  const brush = surface.getContext('2d', { willReadFrequently: true });
+  if (!brush) throw new Error('浏览器无法读取图像像素');
+  brush.drawImage(image, 0, 0);
+  return brush.getImageData(0, 0, width, height).data;
+}
+function previewPixels(entry) {
+  return imagePixels('data:' + entry.mime + ';base64,' + entry.data, entry.width, entry.height);
 }
 function sync() {
   for (const [key, number] of Object.entries(values)) {
@@ -106,11 +122,36 @@ function download(blob, name) {
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $('reset').addEventListener('click', () => { values = core.settings(); sync(); render(); status.textContent = '已恢复默认颜色，查看位置保留。'; });
+async function decodeMaster() {
+  const bytes = core.fromBase64(payload.png);
+  try {
+    const decoded = await core.decodePng(bytes);
+    if (decoded.width !== payload.width || decoded.height !== payload.height) throw new Error('初版尺寸不一致');
+    return decoded.rgba;
+  } catch (error) {
+    if (!(error instanceof core.UnsupportedPngEncoding)) throw error;
+    const url = URL.createObjectURL(new Blob([bytes], {type:'image/png'}));
+    try {
+      return await imagePixels(url, payload.width, payload.height);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+async function masterPixels() {
+  master ??= decodeMaster();
+  try {
+    return await master;
+  } catch (error) {
+    master = undefined;
+    throw error;
+  }
+}
 async function currentBlob(snapshot) {
   if (core.neutral(snapshot)) return new Blob([core.fromBase64(payload.png)], {type:'image/png'});
-  master ??= await core.inflate(payload.rgba);
-  if (master.length !== payload.width * payload.height * 4) throw new Error('初版数据不完整');
-  return core.png(payload.width, payload.height, core.exportPixels(master, snapshot));
+  const pixels = await masterPixels();
+  if (pixels.length !== payload.width * payload.height * 4) throw new Error('初版数据不完整');
+  return core.png(payload.width, payload.height, core.exportPixels(pixels, snapshot));
 }
 $('download').addEventListener('click', async () => {
   const snapshot = core.settings(values); // Export C even while the user holds B.
@@ -161,7 +202,7 @@ $('settings-file').addEventListener('change', async event => {
   } catch (error) { status.textContent = '未载入参数：' + error.message; }
   event.target.value = '';
 });
-Promise.all([core.inflate(small.rgba), payload.source ? core.inflate(payload.source.rgba) : null]).then(([pixels, source]) => {
+Promise.all([previewPixels(small), payload.source ? previewPixels(payload.source.preview) : null]).then(([pixels, source]) => {
   if (pixels.length !== small.width * small.height * 4 || source && source.length !== pixels.length) throw new Error('预览数据不完整');
   originalPreview = pixels; canvas.width = sourceCanvas.width = small.width; canvas.height = sourceCanvas.height = small.height;
   if (source) sourceCanvas.getContext('2d').putImageData(new ImageData(source, small.width, small.height), 0, 0);

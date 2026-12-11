@@ -14,27 +14,24 @@
     "basis": "用户指定的项目统一版型"
   },
   "instax-mini": {
-    "label": "Instax Mini 画面",
-    "category": "instax_picture",
-    "target": "picture_only",
-    "size_mm": [46, 62],
-    "frame_key": "mini",
+    "label": "Instax Mini 整张相纸",
+    "category": "instax",
+    "target": "whole_object",
+    "size_mm": [54, 86],
     "source": "https://www.fujifilm.com.hk/products/instant_photo/films/index.html"
   },
   "instax-sq": {
-    "label": "Instax SQ / SQUARE 画面",
-    "category": "instax_picture",
-    "target": "picture_only",
-    "size_mm": [62, 62],
-    "frame_key": "square",
+    "label": "Instax SQ / SQUARE 整张相纸",
+    "category": "instax",
+    "target": "whole_object",
+    "size_mm": [72, 86],
     "source": "https://www.instax.com/squareformat/en/"
   },
   "instax-wide": {
-    "label": "Instax Wide 画面",
-    "category": "instax_picture",
-    "target": "picture_only",
-    "size_mm": [99, 62],
-    "frame_key": "wide",
+    "label": "Instax Wide 整张相纸",
+    "category": "instax",
+    "target": "whole_object",
+    "size_mm": [108, 86],
     "source": "https://www.fujifilm.com.hk/products/instant_photo/films/index.html"
   }
 }

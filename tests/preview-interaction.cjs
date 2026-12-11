@@ -11,7 +11,11 @@ function element(id) {
     addEventListener(name, callback) { (this.listeners[name] ??= []).push(callback); },
     setAttribute(name, value) { this[name] = value; },
     click() { if (this.href) downloads.push({name:this.download, blob:blobs.get(this.href)}); },
-    getContext() { return {putImageData(image) { if (id === 'preview') painted = image.data; else sourcePainted = image.data; }}; },
+    getContext() { return {
+      putImageData(image) { if (id === 'preview') painted = image.data; else sourcePainted = image.data; },
+      drawImage() {},
+      getImageData() { return {data:new Uint8ClampedArray(payload.preview.width * payload.preview.height * 4).fill(120)}; },
+    }; },
     getBoundingClientRect() { return {left:10, top:20, width:600, height:500}; },
     setPointerCapture(id) { this.capture = id; },
   };
@@ -29,7 +33,8 @@ win.open = () => {
   popups.push(popup); return popup;
 };
 const sandbox = {
-  console, Blob, Response, TextEncoder, CompressionStream, DecompressionStream, atob,
+  console, Blob, Response, TextEncoder, TextDecoder, CompressionStream, DecompressionStream, atob,
+  Image:class { constructor() { this.naturalWidth=payload.preview.width; this.naturalHeight=payload.preview.height; } async decode() {} },
   Uint8Array, Uint8ClampedArray, DataView, ImageData:class { constructor(data) { this.data=data; } },
   URL:{createObjectURL(blob) { const key='blob:'+blobs.size; blobs.set(key,blob); return key; }, revokeObjectURL(){}},
   setTimeout(callback) { callback(); }, setInterval() { return 1; }, clearInterval() {}, requestAnimationFrame(callback) { callback(); return 1; }, cancelAnimationFrame(){},
@@ -52,8 +57,8 @@ const view = () => JSON.parse(elements.preview.dataset.viewState);
   if (payload.source) {
     assert.ok(sourcePainted);
     assert.equal(elements['source-preview'].hidden,false);
-    assert.equal(elements['download-source'].download,payload.source.name);
-    assert.deepEqual(Buffer.from(elements['download-source'].href.split(',')[1],'base64'),Buffer.from(payload.source.original,'base64'));
+    assert.equal(elements['download-source'].download,payload.source.copy.name);
+    assert.deepEqual(Buffer.from(elements['download-source'].href.split(',')[1],'base64'),Buffer.from(payload.source.copy.data,'base64'));
   } else {
     assert.equal(elements['source-preview'].hidden,true);
     assert.match(elements['view-label'].textContent,/未附原图/);

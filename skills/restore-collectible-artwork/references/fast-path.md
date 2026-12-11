@@ -28,7 +28,7 @@ python scripts/process-artwork-local.py \
 
 输出未调色母版 `digital-artwork.png` 和 `run.json`，并保留归一和配准报告。加 `--diagnostics` 可输出叠加图和变换场。输出文件夹必须不存在；任一检查失败不导出最终 PNG。
 
-完成实际内容与颜色复核后，先展示并交付这张初版。用户可直接采用；需要调色再进入 [可选调色](color-adjustments.md)。本地检查成功本身不等于内容已通过视觉复核。
+完成实际内容与颜色复核后，在对话中展示这张成品预览，并按[对比调色页面](color-adjustments.md)提供 HTML 文件，供用户对比、调色及下载高清成品。本地检查成功本身不等于内容已通过视觉复核。
 
 ## 旧生成图复跑与人工裁切
 
@@ -50,7 +50,7 @@ python scripts/process-artwork-local.py \
 
 配置可显式设置 `generation_layout: "transparent_object"` 复现旧的“完整矩形加透明留白”生成结果；不要用它绕过背景误删检查。若该分支收到不透明图片，报错会直接给出正式 `full_canvas` 配置和人工裁切的复跑写法。脚本不会仅凭比例自动把任意不透明图片当成完整设计。两种路径都保留原比例、配准和边缘限制，最终 alpha 沿用参照。
 
-例如，圆角参照对应的旧生成图经目视确认整幅就是设计，可在 job 中设 `generation_layout: "full_canvas"`、`crop: "auto"`，直接使用 `--new-generated edited.png`；不再需要绕道手工全幅坐标。生成图若仍含桌面、白色外边框或其他环境，要先处理裁切问题。
+例如，圆角参照对应的旧生成图经目视确认整幅就是设计，可在 job 中设 `generation_layout: "full_canvas"`、`crop: "auto"`，直接使用 `--new-generated edited.png`；不再需要绕道手工全幅坐标。生成图若仍含桌面、额外添加的边框或其他卡外环境，要先处理裁切问题。拍立得原有的相纸边框属于整张成品。
 
 ## 可选：本机图像工具 start / finish
 
