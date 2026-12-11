@@ -22,10 +22,10 @@
 请将以下内容复制发送给你的 AI 助手：
 
 ```text
-请帮我安装这个 Skill：https://github.com/Huihuohuo/restore-collectible-artwork
+请帮我安装这个 Skill：https://github.com/Huihuohuo/high-res-merch-scan
 ```
 
-如果 AI 无法直接读取 GitHub，也可以[下载安装包](https://github.com/Huihuohuo/restore-collectible-artwork/releases)，将文件发送给 AI 并要求它安装。
+如果 AI 无法直接读取 GitHub，也可以[下载安装包](https://github.com/Huihuohuo/high-res-merch-scan/releases)，将文件发送给 AI 并要求它安装。
 
 ## 如何使用？
 
