@@ -8,9 +8,12 @@
 
 结合透视矫正、比例校正与像素级对齐，在 AI 还原的基础上尽可能保留原图的构图、比例及细节，减少直接使用提示词扫图时容易出现的图像扭曲、内容增减和细节缺失等问题。
 
-![亮面小卡扫图前后对比](docs/examples/photocard-comparison.jpg)
-
-![哑光小卡扫图前后对比](docs/examples/matte-photocard-comparison.jpg)
+| 样例 | 拍摄原图（压缩副本） | 裁剪拉正后 | 还原初版 |
+| --- | --- | --- | --- |
+| 小卡 2 | ![小卡 2 · 拍摄原图（压缩副本）](docs/examples/v0.4.0/photocard-02-1-capture.webp) | ![小卡 2 · 裁剪拉正后](docs/examples/v0.4.0/photocard-02-2-rectified.webp) | ![小卡 2 · 还原初版](docs/examples/v0.4.0/photocard-02-3-restored.webp) |
+| 小卡 3 | ![小卡 3 · 拍摄原图（压缩副本）](docs/examples/v0.4.0/photocard-03-1-capture.webp) | ![小卡 3 · 裁剪拉正后](docs/examples/v0.4.0/photocard-03-2-rectified.webp) | ![小卡 3 · 还原初版](docs/examples/v0.4.0/photocard-03-3-restored.webp) |
+| 小卡 4 | ![小卡 4 · 拍摄原图（压缩副本）](docs/examples/v0.4.0/photocard-04-1-capture.webp) | ![小卡 4 · 裁剪拉正后](docs/examples/v0.4.0/photocard-04-2-rectified.webp) | ![小卡 4 · 还原初版](docs/examples/v0.4.0/photocard-04-3-restored.webp) |
+| 拍立得 Mini 1 | ![拍立得 Mini 1 · 拍摄原图（压缩副本）](docs/examples/v0.4.0/instax-mini-01-1-capture.webp) | ![拍立得 Mini 1 · 裁剪拉正后](docs/examples/v0.4.0/instax-mini-01-2-rectified.webp) | ![拍立得 Mini 1 · 还原初版](docs/examples/v0.4.0/instax-mini-01-3-restored.webp) |
 
 ## 安装教程
 
